@@ -1,24 +1,22 @@
 ---
-- name: "Skip config"
-  ansible.builtin.meta: end_host
-  when:
-    - repo_proxy_configure is defined
-    - not repo_proxy_configure | bool
+# Not "end_host": it would also skip the roles that follow in the playbook
+- name: "Configure the proxy"
+  when: repo_proxy_configure | default(true) | bool
+  block:
+    - name: "Warn if proxy config incomplete"
+      ansible.builtin.debug:
+        msg: >-
+          repo_proxy_scheme/repo_proxy_server/repo_proxy_port are not all set:
+          no proxy configuration will be applied.
+      when: >-
+        (repo_proxy_scheme | default('') | length == 0) or
+        (repo_proxy_server | default('') | length == 0) or
+        (repo_proxy_port | default('') | length == 0)
 
-- name: "Warn if proxy config incomplete"
-  ansible.builtin.debug:
-    msg: >-
-      repo_proxy_scheme/repo_proxy_server/repo_proxy_port are not all set:
-      no proxy configuration will be applied.
-  when: >-
-    (repo_proxy_scheme | default('') | length == 0) or
-    (repo_proxy_server | default('') | length == 0) or
-    (repo_proxy_port | default('') | length == 0)
+    - name: "Debian tasks"
+      ansible.builtin.include_tasks: setup-debian.yml
+      when: ansible_facts.os_family == 'Debian'
 
-- name: "Debian tasks"
-  ansible.builtin.include_tasks: setup-debian.yml
-  when: ansible_facts.os_family == 'Debian'
-
-- name: "Redhat tasks"
-  ansible.builtin.include_tasks: setup-redhat.yml
-  when: ansible_facts.os_family in ["RedHat", "Rocky", "OracleLinux"]
+    - name: "Redhat tasks"
+      ansible.builtin.include_tasks: setup-redhat.yml
+      when: ansible_facts.os_family in ["RedHat", "Rocky", "OracleLinux"]
