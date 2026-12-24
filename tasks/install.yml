@@ -11,7 +11,7 @@
       when: >-
         (repo_proxy_scheme | default('') | length == 0) or
         (repo_proxy_server | default('') | length == 0) or
-        (repo_proxy_port | default('') | length == 0)
+        (repo_proxy_port | default('') | string | length == 0)
 
     - name: "Debian tasks"
       ansible.builtin.include_tasks: setup-debian.yml
